@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.backends.legacy:build"
+
+[project]
+name = "clinical-triage-env"
+version = "1.0.0"
+description = "Clinical Triage & Treatment Plan Agent — OpenEnv Environment"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+keywords = ["openenv", "reinforcement-learning", "healthcare", "triage", "emergency-medicine"]
+dependencies = [
+    "fastapi==0.115.0",
+    "uvicorn[standard]==0.30.6",
+    "pydantic==2.8.2",
+    "openai==1.51.2",
+    "httpx==0.27.2",
+    "python-dotenv==1.0.1",
+    "pyyaml==6.0.2",
+]
+
+[project.urls]
+"Homepage" = "https://huggingface.co/spaces/SarthakDz/clinical-triage-env"
+"Repository" = "https://github.com/SarthakDz/clinical-triage-env"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["clinical_triage*"]
+
+[tool.openenv]
+name = "clinical-triage-env"
+version = "1.0.0"
+entry_point = "clinical_triage.server:app"
+tasks = [
+    "chief_complaint_triage",
+    "vitals_assessment",
+    "differential_diagnosis",
+]
