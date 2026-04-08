@@ -1,0 +1,183 @@
+name: clinical-triage-env
+version: "1.0.0"
+description: >
+  Clinical Emergency Triage and Treatment Planning environment for AI agents.
+  Simulates an emergency department triage workflow where an agent must assess
+  patient presentations, assign ESI levels, identify red flags, and determine
+  the correct disposition. Three difficulty levels with deterministic graders.
+
+author: "clinical-triage-env"
+license: MIT
+
+tags:
+  - healthcare
+  - triage
+  - clinical-decision-support
+  - real-world
+  - openenv
+  - emergency-medicine
+
+tasks:
+  - name: chief_complaint_triage
+    description: >
+      Assign the correct ESI (Emergency Severity Index) level 1-5, complaint
+      category, and disposition based on a patient's chief complaint and
+      basic vitals. ESI 1 = immediate resuscitation, 5 = non-urgent.
+    difficulty: easy
+    max_steps: 2
+    reward_range: [0.0, 1.0]
+    grader: deterministic
+
+  - name: vitals_assessment
+    description: >
+      Interpret a full set of patient vitals, identify all abnormal values
+      as red flags, and determine the correct ESI level and disposition.
+      Additional clinical information (labs, ECG findings) is revealed
+      progressively across steps. Reward weighted heavily on red flag
+      identification via F1 score.
+    difficulty: medium
+    max_steps: 3
+    reward_range: [0.0, 1.0]
+    grader: deterministic
+
+  - name: differential_diagnosis
+    description: >
+      Perform a complete clinical assessment of a complex multi-system
+      presentation. Identify the most likely primary diagnosis, all critical
+      red flags, ESI level, appropriate disposition, and provide detailed
+      clinical reasoning. Lab results and imaging are progressively revealed.
+      Tests full clinical reasoning capability.
+    difficulty: hard
+    max_steps: 4
+    reward_range: [0.0, 1.0]
+    grader: deterministic
+
+action_space:
+  type: object
+  required:
+    - esi_level
+    - complaint_category
+    - disposition
+    - reasoning
+    - confidence
+  properties:
+    esi_level:
+      type: integer
+      minimum: 1
+      maximum: 5
+      description: "ESI level: 1=immediate resuscitation through 5=non-urgent"
+    complaint_category:
+      type: string
+      enum:
+        - cardiac
+        - respiratory
+        - neurological
+        - trauma
+        - gi
+        - infectious
+        - psychiatric
+        - toxicological
+        - obstetric
+        - other
+    red_flags:
+      type: array
+      items:
+        type: string
+      description: "List of identified red-flag symptoms and clinical signs"
+    disposition:
+      type: string
+      enum:
+        - resuscitation
+        - ed_immediate
+        - ed_standard
+        - urgent_care
+        - primary_care
+        - discharge
+    primary_diagnosis:
+      type: string
+      description: "Primary suspected diagnosis (required for medium and hard tasks)"
+    reasoning:
+      type: string
+      minLength: 10
+      description: "Clinical reasoning behind the triage decision"
+    confidence:
+      type: number
+      minimum: 0.0
+      maximum: 1.0
+      description: "Agent confidence in this decision"
+
+observation_space:
+  type: object
+  properties:
+    patient_id:
+      type: string
+    task_name:
+      type: string
+    task_description:
+      type: string
+    step_number:
+      type: integer
+    max_steps:
+      type: integer
+    patient_info:
+      type: object
+      properties:
+        age: {type: integer}
+        gender: {type: string}
+        weight_kg: {type: number}
+    chief_complaint:
+      type: string
+    vitals:
+      type: object
+      properties:
+        heart_rate: {type: integer, description: "bpm"}
+        systolic_bp: {type: integer, description: "mmHg"}
+        diastolic_bp: {type: integer, description: "mmHg"}
+        respiratory_rate: {type: integer, description: "breaths/min"}
+        spo2: {type: number, description: "oxygen saturation %"}
+        temperature_c: {type: number, description: "Celsius"}
+        gcs: {type: integer, description: "Glasgow Coma Scale 3-15"}
+        pain_score: {type: integer, description: "0-10"}
+    symptoms:
+      type: array
+      items: {type: string}
+    history:
+      type: object
+      properties:
+        conditions: {type: array, items: {type: string}}
+        medications: {type: array, items: {type: string}}
+        allergies: {type: array, items: {type: string}}
+    additional_info:
+      type: string
+      description: "Progressive clinical info reveal (labs, ECG, imaging)"
+    feedback:
+      type: string
+      description: "Feedback from previous step's decision"
+    action_instructions:
+      type: string
+
+reward:
+  type: number
+  minimum: 0.0
+  maximum: 1.0
+  description: >
+    Decomposed reward signal:
+    - ESI score (exact match 1.0, ±1 → 0.4, ±2 → 0.1)
+    - Disposition score (exact 1.0, same tier 0.8, adjacent 0.3)
+    - Red flags F1 score (precision × recall)
+    - Category score (exact 1.0, related 0.4)
+    - Diagnosis score (exact 1.0, partial keyword 0.0–0.7)
+    - Reasoning score (keyword match ratio)
+    - Confidence calibration penalty for overconfident wrong answers
+
+endpoints:
+  reset: POST /reset
+  step: POST /step
+  state: GET /state
+  health: GET /health
+  tasks: GET /tasks
+
+docker:
+  port: 7860
+  build_cmd: "docker build -t clinical-triage-env ."
+  run_cmd: "docker run -p 7860:7860 clinical-triage-env"
