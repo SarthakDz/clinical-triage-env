@@ -22,7 +22,7 @@ dependencies = [
 ]
 
 [project.scripts]
-server = "server.app:app"
+server = "server.app:main"
 
 [project.urls]
 "Homepage" = "https://huggingface.co/spaces/SarthakDz/clinical-triage-env"
@@ -35,7 +35,7 @@ include = ["clinical_triage*", "server*"]
 [tool.openenv]
 name = "clinical-triage-env"
 version = "1.0.0"
-entry_point = "server.app:app"
+entry_point = "server.app:main"
 tasks = [
     "chief_complaint_triage",
     "vitals_assessment",
